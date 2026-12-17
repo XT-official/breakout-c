@@ -1,4 +1,4 @@
-/*
+﻿/*
 打砖块 6关卡版（修复版）
 平台：Windows
 操作：A/D 或 左/右方向键移动，ESC 退出
@@ -10,7 +10,7 @@
 3) 球跑到第0行以上时 brick[by][col] 变成 brick[-1][...] 数组越界读写 -> 判定加范围检查
 4) 挡板画在第13行、反弹却在第12行，视觉错位 -> 两行都可接球
 5) 方向键的 0/224 前缀码没被吃掉，会吞掉一帧按键 -> 正确读取扩展键
-6) 源码是 UTF-8，控制台默认 GBK 会乱码 -> 切到 65001；🎉 换成纯文字
+6) 源码是 UTF-8，控制台默认 GBK 会乱码 -> 切到 65001； 换成纯文字
 7) 用了 exit() 却没包含 stdlib.h -> 补上
 */
 #include <stdio.h>
@@ -248,7 +248,17 @@ void update(void)
 
 int main(void)
 {
-    SetConsoleOutputCP(65001);   /* 源码是 UTF-8，控制台也要按 UTF-8 显示 */
+    /* 控制台编码自适应：命令行 gcc 默认 UTF-8，小熊猫 IDE 默认按系统 GBK；
+       探测“中”字编译后的实际字节，自动切换输出代码页，避免乱码。 */
+    {
+        const char *enc_probe = "中";
+        if ((unsigned char)enc_probe[0] == 0xE4 &&
+            (unsigned char)enc_probe[1] == 0xB8 &&
+            (unsigned char)enc_probe[2] == 0xAD)
+            SetConsoleOutputCP(65001);
+        else
+            SetConsoleOutputCP(936);
+    }
     hide_cursor();
     load_level(0);
     while(1)
