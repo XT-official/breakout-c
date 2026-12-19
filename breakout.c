@@ -83,6 +83,20 @@ static int brick[BRICK_ROW][BRICK_COL];
 static int score = 0;
 static int now_lv = 0;
 static int lives = START_LIVES;
+static HANDLE hConsole;
+
+/* 每行砖块的配色（控制台颜色号）：红 / 黄 / 绿 / 青 */
+static const int brick_color[BRICK_ROW] = { 12, 14, 10, 11 };
+
+static void set_color(int c)
+{
+    SetConsoleTextAttribute(hConsole, (WORD)c);
+}
+
+static void reset_color(void)
+{
+    SetConsoleTextAttribute(hConsole, (WORD)7);
+}
 
 static void gotoxy(int x, int y)
 {
@@ -149,7 +163,9 @@ static void show_message(const char *fmt, ...)
     gotoxy(0, H + 1);
     for (i = 0; i < W; i++) printf(" ");
     gotoxy(0, H + 1);
+    set_color(14);
     printf("%s", buf);
+    reset_color();
 }
 
 static void draw(void)
@@ -162,34 +178,46 @@ static void draw(void)
         {
             if (y == 0 || y == H - 1 || x == 0 || x == W - 1)
             {
+                set_color(8);                 /* 边框：深灰 */
                 printf("#");
             }
             else if (y == by && x == bx)
             {
-                printf("O");
+                set_color(14);                /* 小球：亮黄圆球 */
+                printf("●");
             }
             else if (y == PAD_ROW && x >= pad_x && x < pad_x + PAD_LEN)
             {
-                printf("=");
+                set_color(11);                /* 挡板：青色横条 */
+                printf("═");
             }
             else if (y >= BRICK_TOP && y <= BRICK_BOT)
             {
                 int col = brick_col_of(x);
                 if (col >= 0 && brick[y - BRICK_TOP][col])
-                    printf("#");
+                {
+                    set_color(brick_color[y - BRICK_TOP]);
+                    printf("█");              /* 砖块：实心方块，按行配色 */
+                }
                 else
+                {
+                    set_color(7);
                     printf(" ");
+                }
             }
             else
             {
+                set_color(7);
                 printf(" ");
             }
         }
         printf("\n");
     }
     gotoxy(0, H);
+    set_color(10);
     printf("关卡:%d  分数:%d  生命:%d  A/D或←→移动 ESC退出",
            now_lv + 1, score, lives);
+    reset_color();
 }
 
 static void handle_keys(void)
@@ -302,12 +330,24 @@ static void show_start(void)
         for (x = 0; x < W; x++) printf(" ");
         printf("\n");
     }
-    gotoxy(8, 5);
+
+    gotoxy(6, 4);
+    set_color(11);
+    printf("══════════════════════════════");
+    gotoxy(7, 6);
+    set_color(13);
     printf("BREAKOUT 打砖块");
-    gotoxy(5, 8);
+    gotoxy(6, 8);
+    set_color(11);
+    printf("══════════════════════════════");
+
+    gotoxy(5, 10);
+    set_color(7);
     printf("A/D 或 左右方向键 移动挡板");
-    gotoxy(7, 10);
+    gotoxy(7, 12);
+    set_color(14);
     printf("按任意键开始（ESC 退出）");
+    reset_color();
 
     while (1)
     {
@@ -336,6 +376,7 @@ int main(void)
     }
 
     hide_cursor();
+    hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
     show_start();
     load_level(0);
 
